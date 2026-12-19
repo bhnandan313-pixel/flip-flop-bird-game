@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Flip Flop Bird — Flappy Bird Game</title>
+  <meta name="description" content="Flip Flop Bird: a cute one-button flappy bird game. Tap, click or press Space to flap through the pipes!" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <h1>🐦 Flip Flop Bird</h1>
+      <p class="tagline">Tap to flap. Dodge the pipes. Beat your best!</p>
+    </header>
+
+    <section class="game-card">
+      <canvas id="game" width="420" height="640" aria-label="Flip Flop Bird game canvas"></canvas>
+
+      <!-- HUD -->
+      <div class="hud" id="hud">
+        <div class="hud-score" id="hudScore">0</div>
+        <div class="hud-best">Best: <span id="hudBest">0</span></div>
+      </div>
+
+      <!-- Ready overlay -->
+      <div class="overlay" id="overlayReady">
+        <div class="panel">
+          <div class="bird-emoji" aria-hidden="true">🐦</div>
+          <h2>Flip Flop Bird</h2>
+          <p><kbd>Space</kbd> / <kbd>↑</kbd> / Click / Tap to flap</p>
+          <button class="btn primary" id="btnStart">▶ Start Flying</button>
+          <p class="small">Press <kbd>P</kbd> to pause &nbsp;•&nbsp; <kbd>R</kbd> to restart</p>
+        </div>
+      </div>
+
+      <!-- Game over overlay -->
+      <div class="overlay hidden" id="overlayOver">
+        <div class="panel">
+          <div class="bird-emoji" aria-hidden="true">💥</div>
+          <h2>Game Over!</h2>
+          <div class="medal" id="medal">🏅</div>
+          <p class="score-line">Score: <strong id="finalScore">0</strong></p>
+          <p class="score-line muted">Best: <strong id="finalBest">0</strong></p>
+          <p class="new-best hidden" id="newBest">★ New Best! ★</p>
+          <button class="btn primary" id="btnRestart">↻ Play Again</button>
+        </div>
+      </div>
+
+      <!-- Paused badge -->
+      <div class="paused-badge hidden" id="pausedBadge">⏸ Paused — press P to resume</div>
+    </section>
+
+    <footer class="controls-bar">
+      <button class="btn" id="btnFlap">🪽 Flap</button>
+      <button class="btn" id="btnPause">⏸ Pause</button>
+      <button class="btn" id="btnSound">🔊 Sound: On</button>
+      <button class="btn" id="btnRestart2">↻ Restart</button>
+    </footer>
+
+    <p class="hint">Controls: <kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> to flap • <kbd>P</kbd> pause • <kbd>R</kbd> restart • Click or tap the game to flap</p>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
