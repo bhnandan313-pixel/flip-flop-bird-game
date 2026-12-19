@@ -25,6 +25,21 @@ Then visit http://localhost:8000
 | Pause / resume | `P` |
 | Restart | `R` |
 | Start (ready / game over) | `Enter` |
+| Difficulty: Easy / Intermediate / Insane | `1` / `2` / `3`, or the picker |
+
+## ⚡ Speed / Difficulty
+
+Pick a mode on the start screen, from the **⚡ Speed** dropdown under the game, or with `1` `2` `3`.
+Changing mode mid-run restarts the run so the new speed/gap applies fairly.
+Best score is saved **per mode**.
+
+| Mode | Speed | Gap | Gravity feel | Points per pipe |
+| --- | --- | --- | --- | --- |
+| 🐢 **Easy** | Slow (1.8) | Wide (178px) | Floaty | 1 |
+| 🚀 **Intermediate** | Medium (2.4) | Classic (148px) | Classic | 1 |
+| 🔥 **Insane** | Blazing (3.9) | Tiny (116px) | Snappy/heavy | **2×** |
+
+All modes speed up a little more for every pipe you clear.
 
 ## ✨ Features
 

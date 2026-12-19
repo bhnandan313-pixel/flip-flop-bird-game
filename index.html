@@ -20,7 +20,7 @@
       <!-- HUD -->
       <div class="hud" id="hud">
         <div class="hud-score" id="hudScore">0</div>
-        <div class="hud-best">Best: <span id="hudBest">0</span></div>
+        <div class="hud-best"><span id="hudMode">Intermediate</span> • Best: <span id="hudBest">0</span></div>
       </div>
 
       <!-- Ready overlay -->
@@ -29,6 +29,15 @@
           <div class="bird-emoji" aria-hidden="true">🐦</div>
           <h2>Flip Flop Bird</h2>
           <p><kbd>Space</kbd> / <kbd>↑</kbd> / Click / Tap to flap</p>
+          <div class="mode-picker">
+            <div class="mode-title">⚡ Speed / Difficulty</div>
+            <div class="mode-seg" role="group" aria-label="Speed difficulty">
+              <button type="button" class="mode-btn" data-mode="easy">🐢 Easy</button>
+              <button type="button" class="mode-btn" data-mode="intermediate">🚀 Intermediate</button>
+              <button type="button" class="mode-btn" data-mode="insane">🔥 Insane</button>
+            </div>
+            <p class="mode-desc" id="modeDesc">The classic balance.</p>
+          </div>
           <button class="btn primary" id="btnStart">▶ Start Flying</button>
           <p class="small">Press <kbd>P</kbd> to pause &nbsp;•&nbsp; <kbd>R</kbd> to restart</p>
         </div>
@@ -41,7 +50,7 @@
           <h2>Game Over!</h2>
           <div class="medal" id="medal">🏅</div>
           <p class="score-line">Score: <strong id="finalScore">0</strong></p>
-          <p class="score-line muted">Best: <strong id="finalBest">0</strong></p>
+          <p class="score-line muted">Best: <strong id="finalBest">0</strong> &nbsp;•&nbsp; <span id="finalMode">Intermediate</span></p>
           <p class="new-best hidden" id="newBest">★ New Best! ★</p>
           <button class="btn primary" id="btnRestart">↻ Play Again</button>
         </div>
@@ -52,13 +61,19 @@
     </section>
 
     <footer class="controls-bar">
+      <label class="speed-label" for="modeSelect">⚡ Speed</label>
+      <select id="modeSelect" class="mode-select" aria-label="Speed difficulty">
+        <option value="easy">🐢 Easy</option>
+        <option value="intermediate">🚀 Intermediate</option>
+        <option value="insane">🔥 Insane</option>
+      </select>
       <button class="btn" id="btnFlap">🪽 Flap</button>
       <button class="btn" id="btnPause">⏸ Pause</button>
       <button class="btn" id="btnSound">🔊 Sound: On</button>
       <button class="btn" id="btnRestart2">↻ Restart</button>
     </footer>
 
-    <p class="hint">Controls: <kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> to flap • <kbd>P</kbd> pause • <kbd>R</kbd> restart • Click or tap the game to flap</p>
+    <p class="hint">Controls: <kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> to flap • <kbd>1</kbd> Easy • <kbd>2</kbd> Intermediate • <kbd>3</kbd> Insane • <kbd>P</kbd> pause • <kbd>R</kbd> restart</p>
   </main>
 
   <script src="game.js"></script>

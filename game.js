@@ -10,25 +10,57 @@
 
   var hudScore = document.getElementById("hudScore");
   var hudBest = document.getElementById("hudBest");
+  var hudMode = document.getElementById("hudMode");
+  var modeSelect = document.getElementById("modeSelect");
+  var modeDesc = document.getElementById("modeDesc");
+  var modeBtns = document.querySelectorAll(".mode-btn");
   var overlayReady = document.getElementById("overlayReady");
   var overlayOver = document.getElementById("overlayOver");
   var pausedBadge = document.getElementById("pausedBadge");
   var finalScoreEl = document.getElementById("finalScore");
   var finalBestEl = document.getElementById("finalBest");
+  var finalModeEl = document.getElementById("finalMode");
   var medalEl = document.getElementById("medal");
   var newBestEl = document.getElementById("newBest");
   var btnSound = document.getElementById("btnSound");
 
-  // ---------- Config ----------
+  // ---------- Difficulty / speed modes ----------
+  // pipeSpeed = base scroll speed (px/frame). pipeSpeedStep = extra speed per pipe passed.
+  var MODES = {
+    easy: {
+      label: "Easy",
+      desc: "Slow & steady — big gaps, chill speed. Perfect for learning.",
+      gravity: 0.36, flap: -7.4, maxFall: 9,
+      pipeSpeed: 1.8, pipeSpeedStep: 0.015, pipeGap: 178, pipeEvery: 165,
+      points: 1
+    },
+    intermediate: {
+      label: "Intermediate",
+      desc: "The classic balance.",
+      gravity: 0.45, flap: -8.2, maxFall: 11,
+      pipeSpeed: 2.4, pipeSpeedStep: 0.03, pipeGap: 148, pipeEvery: 175,
+      points: 1
+    },
+    insane: {
+      label: "Insane",
+      desc: "Blazing fast, tiny gaps — 2× points per pipe. Good luck!",
+      gravity: 0.58, flap: -9.2, maxFall: 13.5,
+      pipeSpeed: 3.9, pipeSpeedStep: 0.05, pipeGap: 116, pipeEvery: 190,
+      points: 2
+    }
+  };
+  var MODE_KEYS = ["easy", "intermediate", "insane"];
+
+  // ---------- Config (live values, filled from the selected mode) ----------
   var CFG = {
     gravity: 0.45,
     flap: -8.2,
     maxFall: 11,
     pipeSpeed: 2.4,
-    pipeSpeedStep: 0.03,   // speeds up a little per point
+    pipeSpeedStep: 0.03,
     pipeGap: 148,
     pipeWidth: 68,
-    pipeEvery: 175,        // px between pipes (spawn check)
+    pipeEvery: 175,
     birdX: 92,
     birdR: 17
   };
@@ -36,16 +68,71 @@
   // ---------- State ----------
   var state = "ready"; // ready | playing | over
   var paused = false;
-  var bird, pipes, score, frame, groundX, clouds, shake, flash;
-  var best = parseInt(localStorage.getItem("flipFlopBirdBest") || "0", 10) || 0;
+  var bird, pipes, score, pipesPassed, frame, groundX, clouds, shake, flash;
+  var mode = localStorage.getItem("flipFlopBirdMode") || "intermediate";
+  if (!MODES[mode]) mode = "intermediate";
   var soundOn = localStorage.getItem("flipFlopBirdSound") !== "off";
 
-  hudBest.textContent = best;
+  // Best score is tracked per mode. Migrates the old single best into Intermediate.
+  function bestKey(m) { return "flipFlopBirdBest_" + m; }
+  function getBest(m) {
+    var v = parseInt(localStorage.getItem(bestKey(m)) || "0", 10);
+    if (isNaN(v)) v = 0;
+    if (m === "intermediate" && v === 0) {
+      var legacy = parseInt(localStorage.getItem("flipFlopBirdBest") || "0", 10) || 0;
+      if (legacy > 0) { localStorage.setItem(bestKey(m), String(legacy)); v = legacy; }
+    }
+    return v;
+  }
+  var best = getBest(mode);
+
+  function applyMode() {
+    var m = MODES[mode];
+    CFG.gravity = m.gravity;
+    CFG.flap = m.flap;
+    CFG.maxFall = m.maxFall;
+    CFG.pipeSpeed = m.pipeSpeed;
+    CFG.pipeSpeedStep = m.pipeSpeedStep;
+    CFG.pipeGap = m.pipeGap;
+    CFG.pipeEvery = m.pipeEvery;
+  }
+
+  function updateModeUI() {
+    var m = MODES[mode];
+    hudMode.textContent = m.label;
+    hudBest.textContent = best;
+    if (modeDesc) modeDesc.textContent = m.desc;
+    if (modeSelect) modeSelect.value = mode;
+    modeBtns.forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-mode") === mode);
+    });
+  }
+
+  // Switch difficulty. Mid-run changes restart the run so the new gap/speed
+  // applies fairly from a clean slate.
+  function setMode(newMode, restartIfPlaying) {
+    if (!MODES[newMode]) return;
+    var changed = newMode !== mode;
+    mode = newMode;
+    localStorage.setItem("flipFlopBirdMode", mode);
+    applyMode();
+    best = getBest(mode);
+    updateModeUI();
+    if (changed && restartIfPlaying && (state === "playing" || state === "over")) {
+      startGame();
+    } else if (changed && state === "ready") {
+      reset();
+    }
+  }
+
+  applyMode();
+  updateModeUI();
 
   function reset() {
     bird = { x: CFG.birdX, y: H / 2 - 20, vy: 0, rot: 0, wing: 0 };
     pipes = [];
     score = 0;
+    pipesPassed = 0;
     frame = 0;
     groundX = 0;
     shake = 0;
@@ -110,17 +197,20 @@
     var isNewBest = score > best;
     if (isNewBest) {
       best = score;
-      localStorage.setItem("flipFlopBirdBest", String(best));
+      localStorage.setItem(bestKey(mode), String(best));
     }
     hudBest.textContent = best;
     finalScoreEl.textContent = score;
     finalBestEl.textContent = best;
+    if (finalModeEl) finalModeEl.textContent = MODES[mode].label;
     newBestEl.classList.toggle("hidden", !isNewBest);
+    // Medals are based on pipes cleared, so Insane's 2× points don't inflate them.
+    var cleared = MODES[mode].points > 1 ? Math.round(score / MODES[mode].points) : score;
     medalEl.textContent =
-      score >= 40 ? "🏆 Platinum" :
-      score >= 30 ? "🥇 Gold" :
-      score >= 20 ? "🥈 Silver" :
-      score >= 10 ? "🥉 Bronze" : "🐣 Keep flapping!";
+      cleared >= 40 ? "🏆 Platinum" :
+      cleared >= 30 ? "🥇 Gold" :
+      cleared >= 20 ? "🥈 Silver" :
+      cleared >= 10 ? "🥉 Bronze" : "🐣 Keep flapping!";
     setTimeout(function () { overlayOver.classList.remove("hidden"); }, 450);
   }
 
@@ -152,12 +242,12 @@
       bird.y = H / 2 - 40 + Math.sin(frame * 0.06) * 8;
       bird.rot = Math.sin(frame * 0.06) * 0.08;
       bird.wing += 0.35;
-      groundX -= 1.2;
+      groundX -= CFG.pipeSpeed * 0.5;
       return;
     }
     if (state !== "playing" || paused) return;
 
-    var speed = CFG.pipeSpeed + score * CFG.pipeSpeedStep;
+    var speed = CFG.pipeSpeed + (pipesPassed || 0) * CFG.pipeSpeedStep;
 
     // bird physics
     bird.vy = Math.min(CFG.maxFall, bird.vy + CFG.gravity);
@@ -178,7 +268,8 @@
       if (p.x + CFG.pipeWidth < -10) { pipes.splice(i, 1); continue; }
       if (!p.passed && p.x + CFG.pipeWidth < bird.x - CFG.birdR) {
         p.passed = true;
-        score++;
+        pipesPassed++;
+        score += MODES[mode].points;
         hudScore.textContent = score;
         sfxScore();
       }
@@ -422,6 +513,12 @@
       startGame();
     } else if (e.code === "Enter") {
       if (state === "ready" || state === "over") startGame();
+    } else if (e.code === "Digit1") {
+      setMode("easy", true);
+    } else if (e.code === "Digit2") {
+      setMode("intermediate", true);
+    } else if (e.code === "Digit3") {
+      setMode("insane", true);
     }
   });
 
@@ -430,6 +527,18 @@
   document.getElementById("btnRestart2").addEventListener("click", function () { startGame(); });
   document.getElementById("btnPause").addEventListener("click", function () { togglePause(); });
   document.getElementById("btnFlap").addEventListener("click", function () { flap(); });
+  modeBtns.forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setMode(btn.getAttribute("data-mode"), false);
+      sfxScore();
+    });
+  });
+  if (modeSelect) {
+    modeSelect.addEventListener("change", function () {
+      setMode(modeSelect.value, true);
+    });
+  }
   btnSound.addEventListener("click", function () {
     soundOn = !soundOn;
     localStorage.setItem("flipFlopBirdSound", soundOn ? "on" : "off");
